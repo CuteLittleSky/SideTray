@@ -579,7 +579,9 @@ namespace SideTray
             volume = pct;
             AudioCore.SetVolume(pct);
             muted = false;
-            Invalidate();
+            // 分层窗口不响应 Invalidate（子窗口收不到 WM_PAINT），必须主动推一帧，
+            // 否则「音量变了但滑块不动」——用户看到的就是“拉不动”
+            UpdateNow();
         }
 
         // ---------------- 绘制 ----------------
@@ -596,6 +598,10 @@ namespace SideTray
             {
                 var cp = base.CreateParams;
                 cp.ExStyle |= 0x00080000;   // WS_EX_LAYERED
+                // WS_EX_TOOLWINDOW：不出现在 Alt+Tab 切换列表里，也不显示在任务栏上
+                cp.ExStyle |= 0x00000080;   // WS_EX_TOOLWINDOW
+                // 不显示在任务栏（FormBorderStyle=None 时 ShowInTaskbar 有时不生效，双保险）
+                cp.ExStyle &= ~0x00040000;  // 清除 WS_EX_APPWINDOW
                 return cp;
             }
         }
